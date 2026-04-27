@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Nataa ♥</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --red: #E50914;
+            --dark: #070707;
+            --gold: #d4af37;
+            --gold-light: #f5e17a;
+            --card-bg: rgba(13, 13, 13, 0.97);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--dark);
+            color: white;
+            font-family: 'Cormorant Garamond', serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Film grain overlay */
+        body::after {
+            content: '';
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+            opacity: 0.028;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        #pCanvas { position: fixed; top: 0; left: 0; z-index: 1; pointer-events: none; }
+
+        .vignette {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(ellipse at center, transparent 25%, rgba(0,0,0,0.92) 100%);
+            z-index: 2; pointer-events: none;
+        }
+
+        /* ── CARD ── */
+        .card {
+            position: relative;
+            z-index: 999;
+            background: var(--card-bg);
+            padding: 48px 44px 44px;
+            border-radius: 2px;
+            width: 90%;
+            max-width: 430px;
+            text-align: center;
+            border-top: 4px solid var(--red);
+            box-shadow: 0 40px 100px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.04), inset 0 1px 0 rgba(255,255,255,0.06);
+            transition: opacity 0.9s ease, transform 0.9s ease;
+        }
+
+        /* NETFLIX wordmark */
+        .n-logo {
+            font-family: 'Cinzel Decorative', cursive;
+            color: var(--red);
+            font-size: 1.05rem;
+            letter-spacing: 10px;
+            margin-bottom: 6px;
+            opacity: 0.95;
+        }
+
+        /* thin horizontal rule */
+        .rule {
+            width: 50px; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(229,9,20,0.6), transparent);
+            margin: 14px auto 18px;
+        }
+
+        .chapter-tag {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.7rem;
+            letter-spacing: 4px;
+            color: rgba(255,255,255,0.28);
+            text-transform: uppercase;
+            margin-bottom: 22px;
+            transition: opacity 0.4s;
+        }
+
+        h1 {
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.25rem;
+            margin-bottom: 14px;
+            letter-spacing: 0.5px;
+            color: #f0f0f0;
+            line-height: 1.25;
+            transition: opacity 0.4s;
+        }
+        h1 em { color: var(--red); font-style: normal; }
+
+        p {
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: 1.1rem;
+            color: #bbb;
+            margin-bottom: 32px;
+            line-height: 1.75;
+            transition: opacity 0.4s;
+        }
+
+        /* ── BUTTONS ── */
+        .btn-group { display: flex; flex-direction: column; gap: 12px; }
+
+        button {
+            font-family: 'Cinzel Decorative', cursive;
+            padding: 16px 24px;
+            border: none;
+            border-radius: 2px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+        }
+        .btn-red {
+            background: var(--red);
+            color: white;
+        }
+        .btn-red:hover {
+            background: #ff1722;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px rgba(229,9,20,0.4);
+        }
+        .btn-outline {
+            background: transparent;
+            color: rgba(255,255,255,0.38);
+            border: 1px solid rgba(255,255,255,0.12);
+            font-size: 0.72rem;
+        }
+        .btn-outline:hover { background: rgba(255,255,255,0.04); }
+
+        /* ── RING SCENE ── */
+        #ringScene {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            margin: 8px 0 28px;
+            gap: 0;
+        }
+        #ringScene.active { display: flex; }
+
+        /* Ring box */
+        .rbox-wrap {
+            position: relative;
+            width: 130px; height: 100px;
+            margin-bottom: 14px;
+        }
+        .rbox-body {
+            position: absolute; bottom: 0;
+            width: 130px; height: 55px;
+            background: linear-gradient(160deg, #1c0a0a 0%, #2e1212 100%);
+            border: 1.5px solid rgba(212,175,55,0.35);
+            border-radius: 3px 3px 8px 8px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .rbox-cushion {
+            width: 90px; height: 32px;
+            background: radial-gradient(ellipse at 50% 30%, #c0001a 0%, #7a0010 100%);
+            border-radius: 5px;
+            box-shadow: inset 0 3px 6px rgba(0,0,0,0.4);
+        }
+        .rbox-lid {
+            position: absolute; top: 0;
+            width: 130px; height: 55px;
+            background: linear-gradient(160deg, #1c0a0a 0%, #2e1212 100%);
+            border: 1.5px solid rgba(212,175,55,0.35);
+            border-radius: 8px 8px 3px 3px;
+            transform-origin: bottom center;
+            animation: openLid 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.6s forwards;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.5);
+        }
+        /* Velvet texture on lid inner */
+        .rbox-lid::after {
+            content: '';
+            position: absolute; inset: 4px;
+            background: radial-gradient(ellipse, #8b0015 0%, #5a000d 100%);
+            border-radius: 5px;
+            opacity: 0.5;
+        }
+        /* Gold trim on box */
+        .rbox-body::before, .rbox-lid::before {
+            content: '';
+            position: absolute; left: 10px; right: 10px; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(212,175,55,0.6), transparent);
+            top: 8px;
+        }
+
+        @keyframes openLid {
+            0%   { transform: rotateX(0deg); }
+            100% { transform: rotateX(-145deg); }
+        }
+
+        /* Floating ring above box */
+        .ring-float {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            animation: riseUp 0.8s cubic-bezier(0.34,1.56,0.64,1) 1.8s both;
+        }
+        @keyframes riseUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Diamond gem */
+        .diamond-gem {
+            width: 20px; height: 22px;
+            background: linear-gradient(135deg, #e0f7ff 0%, #a8d8ea 35%, #4fc3f7 65%, #0288d1 100%);
+            clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+            filter: drop-shadow(0 0 8px rgba(79,195,247,0.9)) drop-shadow(0 0 20px rgba(79,195,247,0.5));
+            animation: gemPulse 2s ease-in-out infinite;
+        }
+        @keyframes gemPulse {
+            0%, 100% { filter: drop-shadow(0 0 6px rgba(79,195,247,0.8)) drop-shadow(0 0 15px rgba(79,195,247,0.4)); }
+            50%       { filter: drop-shadow(0 0 14px rgba(79,195,247,1)) drop-shadow(0 0 35px rgba(79,195,247,0.7)); }
+        }
+
+        /* 3D spinning ring band */
+        .ring-3d-wrap { perspective: 300px; }
+        .ring-band {
+            width: 56px; height: 56px;
+            border-radius: 50%;
+            border: 9px solid transparent;
+            background:
+                linear-gradient(var(--card-bg), var(--card-bg)) padding-box,
+                linear-gradient(135deg, #f5e17a, #d4af37, #a07a10, #d4af37, #f5e17a) border-box;
+            animation: spinBand 5s linear infinite;
+            box-shadow: 0 0 18px rgba(212,175,55,0.45), inset 0 0 8px rgba(212,175,55,0.2);
+        }
+        @keyframes spinBand {
+            from { transform: rotateY(0deg) rotateX(18deg); }
+            to   { transform: rotateY(360deg) rotateX(18deg); }
+        }
+
+        /* Sparkle stars */
+        .sparkle-field {
+            position: relative;
+            width: 130px; height: 50px;
+        }
+        .sp {
+            position: absolute;
+            width: 3px; height: 3px;
+            background: var(--gold-light);
+            border-radius: 50%;
+            animation: spAnim var(--d, 2s) var(--delay, 0s) ease-in-out infinite;
+        }
+        @keyframes spAnim {
+            0%,100% { opacity: 0; transform: scale(0.5); }
+            50%      { opacity: 1; transform: scale(1.4); }
+        }
+
+        /* ── PHOTO CARDS ── */
+        .photo-card {
+            position: fixed;
+            width: 148px; height: 148px;
+            border: 3px solid rgba(255,255,255,0.85);
+            border-radius: 6px;
+            z-index: 500;
+            cursor: grab;
+            object-fit: cover;
+            box-shadow: 0 20px 55px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.07);
+            display: none;
+            touch-action: none;
+            transition: box-shadow 0.3s, opacity 0.8s ease;
+        }
+        .photo-card:hover {
+            box-shadow: 0 25px 65px rgba(229,9,20,0.3), 0 0 0 1px rgba(229,9,20,0.25);
+        }
+
+        /* ── MUSIC BTN ── */
+        #musicToggle {
+            position: fixed; top: 22px; right: 22px; z-index: 1000;
+            background: rgba(229,9,20,0.88);
+            color: white; border: none;
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            cursor: pointer; font-size: 1rem;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.55);
+            transition: all 0.3s;
+            backdrop-filter: blur(12px);
+        }
+        #musicToggle:hover { transform: scale(1.1); }
+
+        /* ── "MAYBE NOT" escape button ── */
+        #nBtn {
+            transition: none !important;
+        }
+    </style>
+</head>
+<body>
+
+<button id="musicToggle">🎵</button>
+<audio id="bgMusic" loop preload="auto">
+    <source src="https://files.catbox.moe/veetu3.mp3" type="audio/mpeg">
+</audio>
+
+<canvas id="pCanvas"></canvas>
+<div class="vignette"></div>
+
+<div class="card" id="mainCard">
+    <div class="n-logo">F O R  Y O U</div>
+    <div class="rule"></div>
+    <div class="chapter-tag" id="chapterTag">Made by Fael Ganteng</div>
+
+    <h1 id="title">Halo nataa <em>sayang💖</em></h1>
+    <p id="desc">Cantik sekali eh hari ini…</p>
+
+    <!-- Ring Scene — hidden until Chapter III -->
+    <div id="ringScene">
+        <div class="sparkle-field" id="sparkleField"></div>
+        <div class="ring-float">
+            <div class="diamond-gem"></div>
+            <div class="ring-3d-wrap"><div class="ring-band"></div></div>
+        </div>
+        <div class="rbox-wrap">
+            <div class="rbox-body"><div class="rbox-cushion"></div></div>
+            <div class="rbox-lid"></div>
+        </div>
+    </div>
+
+    <div class="btn-group" id="btnGroup">
+        <button class="btn-red" id="actionBtn">NEXT!</button>
+    </div>
+</div>
+
+<script>
+// ── CANVAS SETUP ──────────────────────────────────────────────
+const canvas = document.getElementById('pCanvas');
+const ctx    = canvas.getContext('2d');
+const music  = document.getElementById('bgMusic');
+const card   = document.getElementById('mainCard');
+
+let particles = [], targets = [], photos = [];
+let step = 1, isFinal = false;
+let mouse = { x: -9999, y: -9999 };
+
+const imgLinks = [
+    'https://media.discordapp.net/attachments/1312033416069255241/1498361143989764397/Live_20260422235752546.jpg?ex=69f0e10e&is=69ef8f8e&hm=e5bf9e6c454217e51331ac16178edb69ead0f22d067a9e19be22c34354d0f201&=&format=webp&width=600&height=800',
+    'https://media.discordapp.net/attachments/1312033416069255241/1498359703351201903/IMG_9170.jpg?ex=69f0dfb7&is=69ef8e37&hm=3f766db898bde3ac23ae6827c4aa7318378f457c9b5569e40795f397583e4fd0&=&format=webp&width=600&height=800',
+    'https://media.discordapp.net/attachments/1312033416069255241/1498360417469075557/IMG_9914.png?ex=69f0e061&is=69ef8ee1&hm=ce2a1cdb012a9313f775eb9a183f9e3fb67ad8853b26aa72e3898289dd41141f&=&format=webp&quality=lossless&width=990&height=743'
+];
+imgLinks.forEach(src => { const i = new Image(); i.src = src; });
+
+function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+window.addEventListener('resize', resize);
+window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+window.addEventListener('touchmove', e => { mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY; }, { passive: true });
+resize();
+
+// ── PARTICLE ─────────────────────────────────────────────────
+class Particle {
+    constructor() {
+        this.x  = Math.random() * canvas.width;
+        this.y  = Math.random() * canvas.height;
+        this.vx = (Math.random() - 0.5) * 1.1;
+        this.vy = (Math.random() - 0.5) * 1.1;
+        this.size  = 0.6 + Math.random() * 1.8;
+        this.alpha = 0.5 + Math.random() * 0.5;
+        // red : white : gold
+        const r = Math.random();
+        this.color = r > 0.35 ? '#E50914' : r > 0.15 ? '#ffffff' : '#d4af37';
+    }
+    update(tx, ty) {
+        if (isFinal && tx !== undefined) {
+            this.vx += (tx - this.x) * 0.034;
+            this.vy += (ty - this.y) * 0.034;
+        }
+        const dx = mouse.x - this.x, dy = mouse.y - this.y;
+        const d  = Math.hypot(dx, dy);
+        if (d < 110) { this.vx -= dx * 0.055; this.vy -= dy * 0.055; }
+        this.vx *= 0.94; this.vy *= 0.94;
+        this.x  += this.vx;  this.y  += this.vy;
+    }
+    draw() {
+        ctx.globalAlpha = this.alpha;
+        ctx.fillStyle   = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+// ── HEART POINTS ─────────────────────────────────────────────
+function getHeartPoints() {
+    const pts = [];
+    const cx  = canvas.width  / 2;
+    const cy  = canvas.height / 2;
+    const sc  = Math.min(canvas.width, canvas.height) * 0.038;
+    for (let i = 0; i < particles.length; i++) {
+        const t  = Math.random() * Math.PI * 2;
+        // sqrt gives uniform area fill instead of center-heavy clustering
+        const r  = Math.sqrt(Math.random());
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+        pts.push({ x: cx + hx * r * sc, y: cy + hy * r * sc });
+    }
+    return pts;
+}
+
+// ── PHOTO CARD ────────────────────────────────────────────────
+class PhotoCard {
+    constructor(src, idx) {
+        this.idx  = idx;
+        this.el   = document.createElement('img');
+        this.el.src = src;
+        this.el.className = 'photo-card';
+        document.body.appendChild(this.el);
+        this.x  = innerWidth / 2 - 74;
+        this.y  = innerHeight / 2 - 74;
+        this.vx = (Math.random() - 0.5) * 14;
+        this.vy = (Math.random() - 0.5) * 14;
+        this.angle = (Math.random() - 0.5) * 20;
+        this.rv = (Math.random() - 0.5) * 1.2;
+        this.dragging = false;
+        this.ox = 0; this.oy = 0;
+        this._bind();
+    }
+    _bind() {
+        this.el.addEventListener('mousedown', e => {
+            this.dragging = true;
+            this.ox = e.clientX - this.x;
+            this.oy = e.clientY - this.y;
+            this.el.style.cursor = 'grabbing';
+            this.el.style.zIndex = 700;
+        });
+        document.addEventListener('mousemove', e => {
+            if (!this.dragging) return;
+            this.x = e.clientX - this.ox;
+            this.y = e.clientY - this.oy;
+            this.vx = 0; this.vy = 0;
+        });
+        document.addEventListener('mouseup', () => {
+            if (!this.dragging) return;
+            this.dragging = false;
+            this.el.style.cursor = 'grab';
+            this.el.style.zIndex = 500;
+        });
+    }
+    update() {
+        if (this.dragging) {
+            this.el.style.left = this.x + 'px';
+            this.el.style.top  = this.y + 'px';
+            return;
+        }
+        const t  = Date.now() / 1300;
+        const tx = innerWidth  / 2 - 74 + Math.sin(t + this.idx * 2.09) * 125;
+        const ty = innerHeight / 2 - 74 + Math.cos(t + this.idx * 2.09) * 75;
+        this.vx += (tx - this.x) * 0.011;
+        this.vy += (ty - this.y) * 0.011;
+        const dx = mouse.x - (this.x + 74), dy = mouse.y - (this.y + 74);
+        if (Math.hypot(dx, dy) < 190) { this.vx -= dx * 0.038; this.vy -= dy * 0.038; }
+        this.vx *= 0.91; this.vy *= 0.91;
+        this.x  += this.vx; this.y += this.vy;
+        this.angle += this.rv * 0.09;
+        this.el.style.left      = this.x + 'px';
+        this.el.style.top       = this.y + 'px';
+        this.el.style.transform = `rotate(${this.angle}deg)`;
+    }
+}
+
+// init particles
+for (let i = 0; i < 2500; i++) particles.push(new Particle());
+
+// ── ANIMATION LOOP ────────────────────────────────────────────
+function animate() {
+    ctx.fillStyle = 'rgba(0,0,0,0.21)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1;
+    particles.forEach((p, i) => { p.update(targets[i]?.x, targets[i]?.y); p.draw(); });
+    photos.forEach(ph => ph.update());
+    requestAnimationFrame(animate);
+}
+animate();
+
+// ── MUSIC ─────────────────────────────────────────────────────
+document.getElementById('musicToggle').onclick = () => {
+    if (music.paused) {
+        music.play();
+        document.getElementById('musicToggle').innerText = '🔊';
+    } else {
+        music.pause();
+        document.getElementById('musicToggle').innerText = '🎵';
+    }
+};
+
+function startMusic() {
+    if (!music.paused) return;
+    music.volume = 0;
+    music.play().catch(() => {});
+    const iv = setInterval(() => {
+        music.volume = Math.min(0.88, music.volume + 0.04);
+        if (music.volume >= 0.88) clearInterval(iv);
+    }, 120);
+    document.getElementById('musicToggle').innerText = '🔊';
+}
+
+// ── CONTENT HELPERS ───────────────────────────────────────────
+function fadeSwap(callback) {
+    const title   = document.getElementById('title');
+    const desc    = document.getElementById('desc');
+    const chapter = document.getElementById('chapterTag');
+    title.style.opacity = desc.style.opacity = chapter.style.opacity = '0';
+    setTimeout(() => {
+        callback();
+        title.style.opacity = desc.style.opacity = chapter.style.opacity = '1';
+    }, 420);
+}
+
+// ── SPARKLES for ring scene ───────────────────────────────────
+function buildSparkles() {
+    const field = document.getElementById('sparkleField');
+    field.innerHTML = '';
+    const positions = [
+        [10,5],[120,8],[20,35],[115,40],[55,10],[70,45],[30,20],[95,15],[50,38]
+    ];
+    positions.forEach(([l, t], i) => {
+        const sp = document.createElement('div');
+        sp.className = 'sp';
+        sp.style.left  = l + 'px';
+        sp.style.top   = t + 'px';
+        sp.style.setProperty('--d',     (1.5 + Math.random() * 1.5) + 's');
+        sp.style.setProperty('--delay', (Math.random() * 1.5) + 's');
+        field.appendChild(sp);
+    });
+}
+
+// ── STEP LOGIC ────────────────────────────────────────────────
+document.getElementById('actionBtn').onclick = function () {
+    startMusic();
+    advance();
+};
+
+function advance() {
+    const btnGroup = document.getElementById('btnGroup');
+
+    if (step === 1) {
+        fadeSwap(() => {
+            document.getElementById('chapterTag').innerText = 'The Feelings';
+            document.getElementById('title').innerHTML = 'I think about you more than I should, and I like you more than I planned. Being with you just feels right.';
+            document.getElementById('desc').innerText  = 'Akhirnya sudah tiba waktunya😼';
+        });
+        step = 2;
+
+    } else if (step === 2) {
+        fadeSwap(() => {
+            document.getElementById('chapterTag').innerText = 'The Confession';
+            document.getElementById('title').innerHTML = 'Nat, will you<br><em>be my girlfriend?</em>';
+            document.getElementById('desc').innerText  = 'Let me be the one for you. The one who makes you feel safe, the one who stays, and the one who chooses you every day.';
+            btnGroup.innerHTML = `
+                <button class="btn-red" id="yBtn">Yes, mauu♥</button>
+                <button class="btn-outline" id="nBtn">Hmm, thank you next…</button>`;
+            document.getElementById('yBtn').onclick = showRingScene;
+
+            // Elusive "Maybe Not" button
+            const nBtn = document.getElementById('nBtn');
+            let escapes = 0;
+            const flee = () => {
+                escapes++;
+                if (escapes >= 5) {
+                    nBtn.innerText     = 'IYO JO KWAAAA😭';
+                    nBtn.className     = 'btn-red';
+                    nBtn.style.cssText = '';
+                    nBtn.onclick       = showRingScene;
+                    nBtn.onmouseenter  = null;
+                    nBtn.ontouchstart  = null;
+                    return;
+                }
+                const bw = nBtn.offsetWidth  || 180;
+                const bh = nBtn.offsetHeight || 48;
+                const nx = 10 + Math.random() * (innerWidth  - bw - 20);
+                const ny = 10 + Math.random() * (innerHeight - bh - 20);
+                nBtn.style.cssText = `position:fixed;left:${nx}px;top:${ny}px;z-index:9999;`;
+            };
+            nBtn.onmouseenter = flee;
+            nBtn.ontouchstart = flee;
+        });
+        step = 3;
+    }
+}
+
+// ── RING SCENE (Chapter III) ──────────────────────────────────
+function showRingScene() {
+    // Reset any escaped button
+    const nBtn = document.getElementById('nBtn');
+    if (nBtn) nBtn.style.cssText = '';
+
+    fadeSwap(() => {
+        document.getElementById('chapterTag').innerText = 'The First Ring';
+        document.getElementById('title').innerHTML      = 'For You,<br><em>Sayang.</em>';
+        document.getElementById('desc').innerText       = 'Ini sebagai awal dari keseriusan hubungan. Semoga setiap hari ada alasan untuk saling sayang dengan mempertahankan. Let us make it official❗';
+
+        buildSparkles();
+        document.getElementById('ringScene').classList.add('active');
+
+        document.getElementById('btnGroup').innerHTML =
+            `<button class="btn-red" id="finalBtn">TERIMA ♥</button>`;
+        document.getElementById('finalBtn').onclick = finalShow;
+    });
+
+    // small warm confetti burst
+    confetti({
+        particleCount: 70, spread: 50,
+        origin: { y: 0.5 },
+        colors: ['#E50914', '#d4af37', '#ffffff', '#f5e17a']
+    });
+}
+
+// ── FINAL SCENE ───────────────────────────────────────────────
+function finalShow() {
+    targets = getHeartPoints();
+    isFinal = true;
+
+    card.style.opacity   = '0';
+    card.style.transform = 'scale(0.92) translateY(20px)';
+    card.style.pointerEvents = 'none';
+
+    setTimeout(() => {
+        card.remove();
+        imgLinks.forEach((src, i) => {
+            setTimeout(() => {
+                const ph = new PhotoCard(src, i);
+                ph.el.style.display  = 'block';
+                ph.el.style.opacity  = '0';
+                photos.push(ph);
+                requestAnimationFrame(() => { ph.el.style.opacity = '1'; });
+            }, i * 320);
+        });
+    }, 950);
+
+    // Confetti volley
+    confetti({ particleCount: 280, spread: 115, origin: { y: 0.6 }, colors: ['#E50914', '#d4af37', '#ffffff'] });
+    setTimeout(() => {
+        confetti({ particleCount: 120, spread: 70, angle: 55, origin: { x: 0,   y: 0.82 }, colors: ['#E50914', '#fff'] });
+        confetti({ particleCount: 120, spread: 70, angle: 125, origin: { x: 1,  y: 0.82 }, colors: ['#d4af37', '#fff'] });
+    }, 700);
+    setTimeout(() => {
+        confetti({ particleCount: 60, spread: 40, origin: { x: 0.5, y: 0.3 }, colors: ['#E50914', '#d4af37'] });
+    }, 1500);
+}
+</script>
+</body>
+</html>
